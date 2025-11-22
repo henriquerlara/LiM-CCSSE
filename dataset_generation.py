@@ -3,22 +3,22 @@ from scipy.special import expit
 
 
 def topological_order_from_B(B):
-    # ordenação topológica: processa nós sem dependências primeiro
+    # topological ordering: processes nodes without dependencies first
     d = B.shape[0]
-    indeg = (np.abs(B) > 0).sum(axis=0)  # grau de entrada de cada nó
+    indeg = (np.abs(B) > 0).sum(axis=0)  # in-degree of each node
     order = []
-    S = [i for i in range(d) if indeg[i] == 0]  # nós sem dependências
+    S = [i for i in range(d) if indeg[i] == 0]  # nodes without dependencies
     while S:
         n = S.pop(0)
         order.append(n)
-        # remove arestas saindo de n e adiciona nós que ficaram sem dependências
+        # removes edges from n and adds nodes that are now without dependencies
         for m in range(d):
             if B[n, m] != 0:
                 indeg[m] -= 1
                 if indeg[m] == 0:
                     S.append(m)
     if len(order) != d:
-        raise ValueError("O grafo não é acíclico para a geração de dados.")
+        raise ValueError("Graph is not acyclic for data generation.")
     return order
 
 
@@ -43,7 +43,7 @@ def simulate_sem(
         if len(parents) > 0:
             lin = lin + X[:, parents] @ B_true[parents, i]
         if var_types[i] == "C":
-            # ajusta ruído para manter SNR desejado
+            # adjusts noise to maintain desired SNR
             signal_var = np.var(lin)
             if signal_var < 1e-10:
                 noise_scale_laplace = noise_scale
@@ -54,11 +54,11 @@ def simulate_sem(
             noise = np.random.laplace(loc=0.0, scale=noise_scale_laplace, size=n)
             X[:, i] = lin + noise
         elif var_types[i] == "D":
-            # binária: usa sigmoid para probabilidade
+            # binary: uses sigmoid for probability
             p = expit(lin)
             X[:, i] = (np.random.rand(n) < p).astype(float)
         else:
-            raise ValueError("var_types deve conter apenas 'C' ou 'D'.")
+            raise ValueError("var_types must contain only 'C' or 'D'.")
     return X, intercepts
 
 

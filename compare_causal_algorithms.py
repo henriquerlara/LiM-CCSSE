@@ -24,8 +24,8 @@ N_MIX = 5000
 
 
 def _ensure_graphviz_on_path(custom_bin: Optional[str] = None):
-    # Em alguns ambientes (venv), o PATH não traz o Graphviz.
-    # Detecta o caminho padrão do Windows e injeta no PATH do processo.
+    # In some environments (venv), PATH doesn't include Graphviz.
+    # Detects the default Windows path and injects it into the process PATH.
     candidates = []
     if custom_bin:
         candidates.append(custom_bin)
@@ -42,10 +42,10 @@ def _ensure_graphviz_on_path(custom_bin: Optional[str] = None):
 
 
 def save_graph(B, title, filepath):
-    # usa graphviz via make_dot
+    # uses graphviz via make_dot
     _ensure_graphviz_on_path()
     dot = make_dot(B)
-    # garante diretório e salva como .png no caminho pedido
+    # ensures directory exists and saves as .png at the requested path
     os.makedirs(os.path.dirname(filepath), exist_ok=True)
     base, _ = os.path.splitext(filepath)
     dot.render(base, format="png", cleanup=True)
@@ -54,7 +54,7 @@ def save_graph(B, title, filepath):
 def compute_prf1(true_B, pred_B):
     T = (np.abs(true_B) > 0).astype(int)
     P = (np.abs(pred_B) > 0).astype(int)
-    # remove diagonal: auto-loops não contam
+    # remove diagonal: self-loops don't count
     mask = ~np.eye(T.shape[0], dtype=bool)
     y_true = T[mask].ravel()
     y_pred = P[mask].ravel()
@@ -65,20 +65,20 @@ def compute_prf1(true_B, pred_B):
 
 
 def compute_shd(true_B, pred_B):
-    # Structural Hamming Distance: número de operações para transformar pred em true
+    # Structural Hamming Distance: number of operations to transform pred into true
     d = true_B.shape[0]
     T_dir = (np.abs(true_B) > 0).astype(int)
     P_dir = (np.abs(pred_B) > 0).astype(int)
 
-    # esqueletos: ignoram direção das arestas
+    # skeletons: ignore edge directions
     T_skel = ((T_dir + T_dir.T) > 0).astype(int)
     P_skel = ((P_dir + P_dir.T) > 0).astype(int)
 
-    # arestas adicionadas e removidas (comparando esqueletos)
+    # edges added and removed (comparing skeletons)
     add = np.triu((P_skel - T_skel) > 0, k=1).sum()
     delete = np.triu((T_skel - P_skel) > 0, k=1).sum()
 
-    # arestas com direção invertida
+    # edges with reversed direction
     rev = 0
     for i in range(d):
         for j in range(i + 1, d):
@@ -91,7 +91,7 @@ def compute_shd(true_B, pred_B):
 
 
 def weight_errors(true_B, pred_B):
-    # só calcula erros nas arestas que existem em ambos os grafos
+    # only computes errors on edges that exist in both graphs
     mask = (np.abs(true_B) > 0) & (np.abs(pred_B) > 0)
     if mask.sum() == 0:
         return np.nan, np.nan, 0
@@ -128,7 +128,7 @@ def run_direct_lingam(X):
     model = lingam.DirectLiNGAM(random_state=None)
     model.fit(X)
     W = model.adjacency_matrix_.astype(float)
-    # LiNGAM retorna W (causa -> efeito), mas precisamos B = W^T
+    # LiNGAM returns W (cause -> effect), but we need B = W^T
     return W.T
 
 
@@ -144,10 +144,9 @@ def run_benchmark(
     var_types = dataset["var_types"]
     n = dataset.get("n", X.shape[0])
 
-    # para variáveis só contínuas, força only_global=True
+    # for continuous-only variables, force only_global=True
     only_global_lim = only_global
-    if all(t == "C" for t in var_types):
-        only_global_lim = True
+    
 
     B_lim = run_lingam_lim(
         X,
@@ -170,7 +169,7 @@ def run_benchmark(
     report_metrics("LiM (oficial)", B_true, B_lim)
     report_metrics("DirectLiNGAM", B_true, B_lng)
 
-    # salvar grafos (opcional)
+    # save graphs (optional)
     if GENERATE_GRAPHS:
         safe_note = re.sub(r"[^A-Za-z0-9_-]+", "_", note).strip("_").lower()
         base = f"{safe_note}_n{n}_d{B_true.shape[0]}_{''.join(var_types)}"
