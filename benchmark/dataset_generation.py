@@ -1,5 +1,7 @@
 import numpy as np
 from scipy.special import expit
+import os
+import pandas as pd
 
 
 def topological_order_from_B(B):
@@ -164,3 +166,29 @@ def generate_mixed_data(n=3000, seed=None, noise_scale=1.0, snr=2.0):
         seed=seed,
         simulate_kwargs=simulate_kwargs,
     )
+
+
+def save_all_datasets(output_dir="datasets", n=5000, seed=3, noise_scale=1.0, snr=2.0):
+    # Generates and saves all three dataset types (numeric, categorical, mixed) as CSV files
+    os.makedirs(output_dir, exist_ok=True)
+    
+    datasets = [
+        ("numeric", generate_numeric_data),
+        ("categorical", generate_categorical_data),
+        ("mixed", generate_mixed_data),
+    ]
+    
+    for name, generator in datasets:
+        print(f"\nGenerating {name} dataset...")
+        dataset = generator(n=n, seed=seed, noise_scale=noise_scale, snr=snr)
+        
+        csv_path = os.path.join(output_dir, f"{name}_n{n}_seed{seed}.csv")
+        df = pd.DataFrame(dataset["X"])
+        df.columns = [f"X{i}" for i in range(df.shape[1])]
+        df.to_csv(csv_path, index=False)
+        
+        print(f"Dataset saved: {csv_path}")
+
+
+if __name__ == "__main__":
+    save_all_datasets(output_dir="datasets", n=5000, seed=3)
